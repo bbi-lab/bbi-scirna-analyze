@@ -461,8 +461,6 @@ lists that the pipeline reads:
 | `generate_qc.R` | Makes QC plots and tables. |
 | `make_exp_dash_data_js.py` | Writes the data file for the experiment dashboard. |
 
-> **TODO:** Add the remaining scripts in `bin/`.
-
 ## Data files
 
 - `bin/illumina_adapters.fa` and `data/*.fasta`: adapter sequences
