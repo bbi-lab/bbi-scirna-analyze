@@ -1,95 +1,90 @@
 # bbi-scirna-analyze
 
-## Intro
+*bbi-scirna-analyze* is a Nextflow pipeline that processes single-cell
+combinatorial-indexing RNA-seq data. It reads the unaligned BAM files written
+by the *bbi-scirna-demux* pipeline (Illumina) or the *bbi-scirna-demux-ult*
+pipeline (Ultima). It trims and aligns the reads, and it produces:
 
-This *bbi-scirna-analyze* pipeline reads the unaligned BAM files from the *bbi-scirna-demux* pipeline, runs trimming and alignment programs, and makes a CDS file. Use the *main* branch.
-
-## Installation
-
-Install the following software
-
-- Nextflow
-
-You may also need to build and install
-
-- process_hashes
-- STAR aligner
-
-The following sections have additional information.
-
-### Install Nextflow
-
-See the Nextflow installation instructions at
-
-https://www.nextflow.io/docs/latest/install.html
-
-### *process_hashes* program
-
-We include a *process_hashes* executable in the *bbi-scirna-analyze/bin* directory. It runs on the Shendure cluster nodes. If it does not run on your CPUs, you will need to build the executable from the source code. See the following sections on installing Rust and building and installing *process_hashes*.
-
-### Install Rust
-
-See the Rust installation instructions at
-
-https://www.rust-lang.org/tools/install
-
-### Build and install *process_hashes*
-
-Run the following commands
+- Monocle3 CDS objects
+- hash assignments
+- QC plots
+- an experiment dashboard
 
 ```
-cd bbi-scirna-analyze/src/process_hashes
-cargo build --release
-cp target/release/process_hashes ../../bin
+bbi-scirna-demux / bbi-scirna-demux-ult  ->  bbi-scirna-analyze  ->  downstream analysis
 ```
 
-I recommend that you build *process_hashes* on a newer cluster node, for example, s020 on the Shendure cluster.
+## Documentation
 
-### *STAR* aligner program
+- [docs/manual.md](docs/manual.md) ([PDF](docs/manual.pdf)): installation,
+  pipeline steps, parameters, output layout and repository layout.
+- [docs/output_files.md](docs/output_files.md) ([PDF](docs/output_files.pdf)):
+  a reference table of the output files.
 
-We include a *STAR* aligner executable in the *bbi-scirna-analyze/bin* directory. It runs on the Shendure cluster nodes. If it does not run on your CPUs, you will need to build the executable from the source code. See the following sections on building and installing the *STAR* aligner program.
+## Pipeline steps
 
-### Load the *STAR* aligner on the Genome Sciences cluster
+For each sample, the pipeline:
 
-The *STAR* aligner can be loaded by Nextflow from a GS module. The module load command is in the file *bbi-scirna-analyze/nextflow.config*.
+1. merges the demultiplexed BAM files
+2. counts hash UMIs per cell
+3. trims the reads with trim_galore v2 (Illumina only)
+4. aligns them with STARsolo
+5. builds the count matrix and a Monocle3 CDS
+6. runs emptyDrops and scrublet
+7. assigns hashes
+8. makes QC plots and an experiment dashboard
 
-I found that the most recent *STAR* aligner version, *STAR 2.7.11b*, can fail with a segmentation fault when run on input files with only a few reads. You can fix this problem by cloning the *STAR* git repository and editing the source-code file called *STAR-2.7.11b/source/serviceFuns.cpp* to add the lines
+See [Pipeline overview](docs/manual.md#pipeline-overview) for the Nextflow
+processes in each step.
+
+## Requirements
+
+- Nextflow with DSL2 strict syntax. Nextflow 25.04 and 25.10 need
+  `NXF_SYNTAX_PARSER=v2`, which `run.analyze.sh` sets.
+- An SGE cluster. The profiles in `nextflow.config` are set up for the
+  Shendure queues.
+- The dependencies, either from Genome Sciences environment modules or the
+  Apptainer image `apptainer/bbi_pipelines_all.sif` (`-profile apptainer`).
+
+`bin/` has prebuilt executables for x86_64: STAR, trim_galore v2 and the Rust
+programs. To rebuild them, see [Installation](docs/manual.md#installation).
+
+## Quick start
+
+1. Run *bbi-scirna-demux* or *bbi-scirna-demux-ult* first. This pipeline
+   reads its input from `<output_dir>/demux_out`.
+2. In your run directory, copy `experiment.config.template` to
+   `experiment.config` and fill in the values:
+
+   ```groovy
+   params.samplesheet_json = '<path to samplesheet.json file>'
+   params.output_dir = '<path to processing run output directory>'
+   params.sequencing_platform = 'Illumina'   // or 'Ultima'
+   ```
+
+   `output_dir` must be the demux run output directory.
+3. Copy `run.analyze.sh` to the run directory and edit its `NEXTFLOW` and
+   `MAIN_NF` paths. Then run:
+
+   ```bash
+   ./run.analyze.sh
+   ```
+
+To resume after a failure, run `./run.analyze.sh` again in the same
+directory. It passes `-resume`.
+
+See [Parameters](docs/manual.md#parameters) for the optional settings.
+
+## Output
 
 ```
-    if (N==0)
-        return -1;
+<output_dir>/
+|-- analyze_out/<sample>-<NNN>/   per-sample results
+|-- json_files/                   intermediate JSON work lists
+|-- raw_log/<process>/<index>/    version.json provenance files
+`-- exp_dash/                     experiment dashboard
 ```
 
-at line 300 so that the start of the edited function looks like
-
-```
-template <class argType>
-inline int64 binarySearchExact(argType x, argType *X, uint64 N) {
-    //binary search in the sorted list
-    //check the boundaries first
-    //returns -1 if no match found
-    //if X are not all distinct, no guarantee which element is returned
-    
-    if (N==0)
-        return -1;
-    
-    if (x>X[N-1] || x<X[0])
-        return -1;
-```
-
-Then build the *STAR* executable using the command
-
-```
-make
-```
-
-in the *STAR-2.7.11b/source* directory. Copy the resulting *STAR* executable file to the *bbi-scirna-analyze/bin* directory.
-
-Notes:
-- the STAR compilation failed when the samtools/1.19 module was loaded. I believe that the linker was using the samtools htslib rather than the STAR htslib.
-
-## Run bbi-scirna-analyze
-
-Use the *run.analyze.sh* bash script to start the pipeline run.
-
-The output files are in the directory *analyze_out*. They are organized by sample and *process_group*.
+The main per-sample results are the CDS `<sample>-<NNN>_cds.raw.mobs` (or
+`<sample>-<NNN>_hash_cds.raw.mobs` for hashed samples) and the QC plots. See
+[docs/output_files.md](docs/output_files.md) for every file.

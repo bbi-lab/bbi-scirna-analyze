@@ -1,8 +1,8 @@
 == bbi-scirna-analyze/apptainer
 
-Copy the apptainer .sif file called bbi_pipelines.all.sif to this directory. The file
-bbi-scirna-analyze/nextflow.config expects to file bbi-scirna-analyze/bbi_pipelines.all.sif.
+Copy the apptainer .sif file called bbi_pipelines_all.sif to this directory. The file
+bbi-scirna-analyze/nextflow.config expects to file bbi-scirna-analyze/apptainer/bbi_pipelines_all.sif.
 
 Use the 'apptainer' profile in nextflow.config to run bbi-scirna-analyze using the
-bbi_pipelines.all.sif container.
+bbi_pipelines_all.sif container.
 

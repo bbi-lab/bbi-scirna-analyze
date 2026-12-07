@@ -1,0 +1,11 @@
+/*
+** Run parameters.
+*/
+
+params.illumina_run_dir = '<path to sequencer run output directory>'
+params.samplesheet_json = '<path to samplesheet.json file>'
+params.output_dir = '<path to processing run output directory>'
+
+params.run_scrublet = true
+params.run_empty_drops = true
+params.sequencing_platform = '<sequencing platform: either "Illumina" or "Ultima">'
