@@ -6,33 +6,75 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 */
 
-/*
-** params.sequencing_platform is either 'Illumina' or 'Ultima'
-*/
+// params.samplesheet_json is the path to the samplesheet.json file
+// define it in the experiment.config file
+params.samplesheet_json = ''
+
+// params.output_dir is the path to the pipeline output directory
+// define it in the experiment.config file
+params.output_dir = ''
+
+// params.sequencing_platform is either 'Illumina' or 'Ultima'
 params.sequencing_platform = 'Illumina'
-params.bin_dir = workflow.projectDir + '/bin'
+
+// number of cpus/slots for alignment process
 params.align_cpus = 8
+
+// used in the bin/make_cds.R, bin/make_cellread_statistics.py,
+// bin/make_umi_cell_counts_statistics.py, and
+// bin/generate_qc.R scripts
+//
+// make_cds.R: removes low UMI count cells in monocle3::load_mm_data
+// make_cellread_statistics.py: removes low UMI count cells from STARsolo CellReads.stats data
+// make_umi_cell_counts_statistics.py: removes low UMI count cells in exp_dash statistics
+// generate_qc.R: writes umi_cutoff value to <sample_name>_umi_cutoff.txt file
 params.umi_cutoff = 100
+
+// used in the bin/make_umi_cell_counts_statistics.py script
+// removes high FDR cells in exp_dash statistics
 params.fdr_cutoff = .01
+
+// used in the bin/assign_hash.R script
+// assign_hash.R: used to select cells with background UMI counts
 params.hash_umi_cutoff = 5
+
+// used in the bin/assign_hash.R script
+// assign_hash.R: remove cells with less than top to second best
+// hash ratio cutoff if args$hash_ratio is not false
 params.hash_ratio = false
+
+// used in the bin/calc_tot_hash_dup.R script
+// calc_tot_hash_dup.R: determines how the cell are grouped for counting
 params.hash_dup = false //Default is false. Other options are "p5" or "pcr_plate".
+
+// run emptyDrops (true or false)
 params.run_empty_drops = true
+
+// run scrublet (true or false)
 params.run_scrublet = true
+
+// minimum x86/x86-64 processor cpuid value for aligner process
 params.cpuid_level = 22
+
+
+/*
+** There is likely no reason to change the params below.
+*/
+params.bin_dir = workflow.projectDir + '/bin'
 params.raw_log_dir= "${params.output_dir}/raw_log"
 
 
-
 /*
-** A naive effort to store global values.
+** A naive effort to store global values. Do not change
+** this params value.
 */
 params.object_map = [:]
 
 /*
 ** For the maps below, the keys are filenames
 ** and the values are absolute paths to the
-** files given by the key.
+** files given by the key. Do not change these
+** params values.
 */
 params.object_map.merge_bam_map = [:]
 params.object_map.process_hashes_map = [:]
@@ -133,6 +175,26 @@ def trim_tuple_function(item) {
   return(trim_tuple)
 }
 
+/*
+** Check for required param values.
+*/
+def check_required_params() {
+  def required = ['samplesheet_json', 'output_dir']
+  def missing = required.findAll { name ->
+    def value = params[name]
+    !(value instanceof CharSequence) || value.toString().trim().isEmpty()
+  }
+  if( missing ) {
+    error("Error: required parameter(s) not set: " + missing.collect { "params.${it}" }.join(', ') +
+          ". Set them in your experiment.config file.")
+  }
+
+  def samplesheet = file(params.samplesheet_json)
+  if( !samplesheet.exists() ) {
+    error("Error: samplesheet_json file not found: ${params.samplesheet_json}")
+  }
+}
+
 
 /*
 * Run pipeline.
@@ -143,6 +205,15 @@ workflow {
   def genomes_data_file = "${params.bin_dir}/genomes_data.json"
   def dummy_file = "${params.bin_dir}/channel_dummy.xxx"
 
+
+  /*
+  ** Check required params.
+  */
+  check_required_params()
+
+  /*
+  ** Make a samplesheet file channel.
+  */
   def samplesheet_file = channel.fromPath(params.samplesheet_json)
 
   /*
@@ -370,7 +441,8 @@ workflow {
   /*
   ** Assign hashes to cells and update cds.
   */
-  cat_hashes.out.hash_matrix.join(split_starsolo_stats.out.counts_per_cell).join(run_scrublet.out.cds).set{assign_hash_raw_channel_in}
+  // cat_hashes.out.hash_matrix.join(process_hashes.out.hash_hashseq_map).join(split_starsolo_stats.out.counts_per_cell).join(run_scrublet.out.cds).set{assign_hash_raw_channel_in}
+  cat_hashes.out.hash_matrix.join(process_hashes.out.hash_hashseq_map.unique {it[0]}).join(split_starsolo_stats.out.counts_per_cell).join(run_scrublet.out.cds).set{assign_hash_raw_channel_in}
   assign_hash_raw(assign_hash_raw_channel_in)
 
   /*

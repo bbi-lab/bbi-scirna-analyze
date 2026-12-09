@@ -13,6 +13,7 @@ process process_hashes {
   errorStrategy 'retry'
   maxRetries 2
 
+  publishDir path: { "${params.output_dir }/analyze_out/${sample_name}" }, pattern: "*_hash_hashseq_map.tsv", mode: 'copy'
   publishDir path: { "${params.raw_log_dir}/${task.process}/${task.index}" }, mode: 'copy', pattern: 'version.json'
 
   input:
@@ -26,6 +27,7 @@ process process_hashes {
   tuple val(sample_name), path("*_hash_dup_per_cell.txt"), emit: 'hash_dup_per_cell'
   tuple val(sample_name), path("*_hash_reads_per_cell.txt"), emit: 'hash_reads_per_cell'
   tuple val(sample_name), path("*_hash_assigned_table.txt"), emit: 'hash_assigned_table'
+  tuple val(sample_name), path("*_hash_hashseq_map.tsv"), emit: 'hash_hashseq_map'
   tuple val(sample_name), path("*_hash.log"), emit: 'hash_log'
   path("version.json"), emit: 'version'
 
@@ -146,7 +148,7 @@ process cat_hashes {
   #
   # Calculate hash read rate.
   #
-  grep '^Read_counts' ${sample_name}_hash.log | awk 'BEGIN{sum_reads=0; sum_hashes=0}{sum_reads+=\$2; sum_hashes+=\$3}END{printf(\"Total reads: %d\\nHash reads: %d\\nHash rate: %.4f\\n\", sum_reads, sum_hashes, sum_hashes/sum_reads);}' > ${sample_name}_hash_read_rate.txt
+  awk 'BEGIN{sum_reads=0; sum_hashes=0}/^Read_counts/{sum_reads+=\$2; sum_hashes+=\$3}END{rate=(sum_reads > 0) ? sum_hashes/sum_reads : 0; printf(\"Total reads: %d\\nHash reads: %d\\nHash rate: %.4f\\n\", sum_reads, sum_hashes, rate);}' ${sample_name}_hash.log > ${sample_name}_hash_read_rate.txt
 
   """
 }
@@ -227,7 +229,7 @@ process assign_hash_raw {
   publishDir path: { "${params.raw_log_dir}/${task.process}/${task.index}" }, mode: 'copy', pattern: 'version.json'
 
   input:
-  tuple val(sample_name), path(hashumis_mtx), path(hashumis_cells_txt), path(hashumis_hashes_txt), path(counts_per_cell), path(mobs), path(umi_counts)
+  tuple val(sample_name), path(hashumis_mtx), path(hashumis_cells_txt), path(hashumis_hashes_txt), path(hash_hashseq_map), path(counts_per_cell), path(mobs), path(umi_counts)
 
   output:
   path("*hash_table.raw.csv"), emit: hash_table
@@ -251,53 +253,33 @@ process assign_hash_raw {
     ${sample_name} \
     'raw' \
     ${hashumis_mtx} \
-    hashumis_cells.tmp2 \
+    ${hashumis_cells_txt} \
     ${hashumis_hashes_txt} \
     tmp_dir/${mobs} \
     ${counts_per_cell} \
     ${params.hash_umi_cutoff} \
-    ${params.hash_ratio}"
+    ${params.hash_ratio} \
+    ${hash_hashseq_map}"
      ]
   ], task.process, "${task.index}", "${task.container}", "${nextflow.version}", "${params.version}", sample_name)}
 
   mkdir tmp_dir
   mv ${mobs} tmp_dir
 
-  #
-  # Convert the well-based cell names to encoded barcode-based names,
-  # and pass the converted cell names to assign_hash.R.
-  #
-  well_to_barcode.py -i ${hashumis_cells_txt} -o hashumis_cells.tmp1
-
-  #
-  # Sanity test.
-  #
-  awk '{print \$1}' hashumis_cells.tmp1 > hashumis_cells.tmp3
-  diff ${hashumis_cells_txt} hashumis_cells.tmp3
-  exit_value=\$?
-  if [ \$exit_value -eq 1 ]
-  then
-    echo 'Error: inconsistent cell names in well_to_barcode.py output file.'
-    exit -1
-  fi
-  rm hashumis_cells.tmp3
-
-  awk '{print \$2}' hashumis_cells.tmp1 > hashumis_cells.tmp2
-
   assign_hash.R \
     ${sample_name} \
     'raw' \
     ${hashumis_mtx} \
-    hashumis_cells.tmp2 \
+    ${hashumis_cells_txt} \
     ${hashumis_hashes_txt} \
     tmp_dir/${mobs} \
     ${counts_per_cell} \
     ${params.hash_umi_cutoff} \
-    ${params.hash_ratio}
+    ${params.hash_ratio} \
+    ${hash_hashseq_map}
 
   write_col_data.R ${sample_name}_hash_cds.raw.mobs ${sample_name}_hash_cds.raw.col_data.tsv
 
-  rm hashumis_cells.tmp1 hashumis_cells.tmp2
   rm -r tmp_dir
   """
 }

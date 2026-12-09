@@ -1,0 +1,12 @@
+--- serviceFuns.cpp	2026-11-30 13:09:01.729571675 -0800
++++ serviceFuns.cpp.modified	2025-02-04 10:10:15.032841481 -0800
+@@ -297,6 +297,9 @@
+     //returns -1 if no match found
+     //if X are not all distinct, no guarantee which element is returned
+ 
++    if (N==0)
++        return -1;
++
+     if (x>X[N-1] || x<X[0])
+         return -1;
+ 
