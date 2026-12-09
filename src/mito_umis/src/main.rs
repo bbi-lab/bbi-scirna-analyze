@@ -162,12 +162,6 @@ fn main() {
 
     let mito_flag = feature_mito_flags[irow];
 
-/*
-    let gene_name = &feature_names[irow];
-    let gene_chr  = &gene_chr_map[gene_name];
-    let mito_flag = mito_set.contains(gene_chr);
-*/
-
     if(!mito_flag) {
       nonmito_umi_counter[icol] += fval;
     }
@@ -183,10 +177,6 @@ fn main() {
                                     .delimiter(b'\t')
                                     .from_path(&out_path).unwrap();
   for icol in 0..num_col {
-/*
-    let nonmito_count = format!("{}", f64::trunc(100.0*nonmito_umi_counter[icol]) / 100.0);
-    let mito_count    = format!("{}", f64::trunc(100.0*mito_umi_counter[icol]) / 100.0);
-*/
     let nonmito_count = format!("{}", (100.0*nonmito_umi_counter[icol]).round() / 100.0);
     let mito_count    = format!("{}", (100.0*mito_umi_counter[icol]).round() / 100.0);
     writer_tsv.write_record(&[barcode_names[icol].clone(), nonmito_count, mito_count]).unwrap();

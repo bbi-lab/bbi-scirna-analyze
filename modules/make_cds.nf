@@ -7,7 +7,6 @@ process make_cds_raw {
 
   input:
   tuple val(sample_name), path(cell_tsv), path(feature_tsv), path(count_matrix), path(counts_per_cell), path(empty_drops), path(umi_counts), val(sample_map)
-  // tuple val(sample_name), path(cell_tsv), path(feature_tsv), path(count_matrix), path(barcode_to_wells), path(counts_per_cell), path(empty_drops), path(umi_counts), val(sample_map)
   val(out_file)
   val(umi_cutoff)
 

@@ -31,7 +31,6 @@ process cat_matrices_raw {
   publishDir path: { "${params.output_dir}/analyze_out/${sample_name}" }, pattern: "*.cells.tsv", mode: 'copy'
   publishDir path: { "${params.output_dir}/analyze_out/${sample_name}" }, pattern: "*.features.tsv", mode: 'copy'
   publishDir path: { "${params.output_dir}/analyze_out/${sample_name}" }, pattern: "*.matrix.mtx", mode: 'copy'
-//  publishDir path: { "${params.output_dir}/analyze_out/${sample_name}" }, pattern: "*.cells.barcode_to_wells.tsv", mode: 'copy'
   publishDir path: { "${params.raw_log_dir}/${task.process}/${task.index}" }, mode: 'copy', pattern: 'version.json'
 
   input:
@@ -39,7 +38,6 @@ process cat_matrices_raw {
 
   output:
   tuple val(sample_name), path("*.cells.tsv"), path("*.features.tsv"), path("*.matrix.mtx"), emit: raw_matrix
-  // tuple val(sample_name), path("*.cells.tsv"), path("*.features.tsv"), path("*.matrix.mtx"), path("*.cells.barcode_to_wells.tsv"), emit: raw_matrix
   path("version.json"), emit: 'version'
 
   script:
