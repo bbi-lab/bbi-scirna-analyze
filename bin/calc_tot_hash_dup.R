@@ -52,21 +52,6 @@ if(dim(dup)[1] != 0) {
     }
 
     dup_rate = dup %>% summarize(dup_rate = 1-(sum(V4)/sum(V5))) %>% data.frame()
-
-#    dup = dup %>%
-#        separate(Cell, into = c("p5", "p7", "rt_plate_well", "lig_well"), sep = "_") %>%
-#        mutate(pcr_plate = paste(str_sub(p7, start = 1, end = 1), str_sub(p5, start = 2, end = 3), sep = ""))
-# 
-#     if (args$hash_dup == 'pcr_plate') {
-#         dup = dup %>% group_by(pcr_plate)
-#     } else if(args$hash_dup == 'p5') {
-#         dup = dup %>% group_by(p5)
-#     } else {
-#         stop("hash_dup must be either 'pcr_plate' or 'p5'.")
-#     }
-# 
-#     dup_rate = dup %>% summarize(dup_rate = 1-(sum(V4)/sum(V5))) %>% data.frame()
-
 }
 
 out <- file(paste0(args$sample_name, "_total_hash_dup_rate.csv"))

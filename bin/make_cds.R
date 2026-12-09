@@ -13,7 +13,6 @@ parser$add_argument('matrix_key', help='Is this \'raw\' or \'filtered\'?')
 parser$add_argument('matrix', help='File of umi count matrix.')
 parser$add_argument('gene_data', help='File of gene data.')
 parser$add_argument('cell_data', help='File of cell data.')
-# parser$add_argument('barcodes_to_wells', help='File of encoded barcode indices and wells.')
 parser$add_argument('umi_counts', help='File of mitochondrial UMI counts.')
 parser$add_argument('umi_cutoff', help='UMI cutoff to count as a cell.')
 parser$add_argument('counts_per_cell', help='Counts per cell from STARsolo CellReads.stats.')
@@ -104,11 +103,6 @@ if(is(emptydrops_data, 'DFrame')) {
   ed <- as.data.frame(pData(cds))[,c('cell', 'n.umi')]
 }
 
-#
-# Add barcode well string to colData(cds).
-#
-# wells <- read.table(args$barcodes_to_wells, sep='\t', row.names=1)
-# colData(cds)['wells'] <- wells[row.names(colData(cds)),1]
 colData(cds)['wells'] <- colData(cds)['cell']
 
 # Extract meta info from well name
@@ -137,7 +131,6 @@ if(ncol(counts(cds)) >= 51) {
   ggp_obj <- suppressMessages(plot_cells(cds))
   file_name <- paste0(sample_name, '_umap.', args$matrix_key, '.png')
   ggsave(filename=file_name, ggp_obj, device='png', width=5, height=5, dpi=600, units='in')
-#  saveRDS(cds, file=paste0(sample_name, '_cds.', args$matrix_key, '.rds'))
 } else {
   ggp_obj <- ggplot() + geom_text(aes(x = 1, y = 1, label = "Insufficient number of cells")) + monocle3:::monocle_theme_opts() + theme(legend.position = "none") + labs(x="X", y = "Y")
   file_name <- paste0(sample_name, '_umap.', args$matrix_key, '.png')

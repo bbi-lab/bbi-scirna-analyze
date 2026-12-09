@@ -29,19 +29,6 @@ if (file.size(args$hash_umi) == 0) {
 
 df = df %>% group_by(sample) %>% mutate(n.umi.rank = min_rank(-n.umi)) %>% ungroup()
 
-
-# df = read.table(
-#      args$hash_umi,
-#      col.names = c("sample", "barcode", "n.umi"),
-#      colClasses = c("factor", "character", "integer"))
-# 
-# # df = data.frame(args$hash_umi)
-# # colnames(df) <- c("sample", "barcode", "n.umi")
-# # colClasses(df) <- c("factor", "character", "integer")
-# 
-# df = df %>% group_by(sample) %>% mutate(n.umi.rank = min_rank(-n.umi)) %>% ungroup()
-
-
 if (dim(df)[1] != 0) {   
     for (this.sample in levels(df$sample)) {
         plot = ggplot(
