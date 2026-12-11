@@ -231,7 +231,7 @@ To add a genome, add an entry to `bin/genomes_data.json`. To make its
 `genes_tsv` file from a GTF file, run:
 
 ```bash
-scripts/make_genes_tsv.sh <genes.gtf> <genes.tsv>
+scripts/make_genes_tsv.py <genes.gtf> <genes.tsv>
 ```
 
 The script reads the `gene_biotype` tag used in Ensembl GTF files. For
