@@ -1,0 +1,6 @@
+bin/STAR binary
+bin/mito_umis binary
+bin/process_hashes_illumina binary
+bin/process_hashes_ultima binary
+bin/trim_galore_rust binary
+bin/umis_per_barcode binary

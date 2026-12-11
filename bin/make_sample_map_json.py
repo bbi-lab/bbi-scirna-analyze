@@ -11,9 +11,7 @@ import re
 program_version = '0.1.0'
 
 #
-# Merge the lane-specific BAM files that belong to a combination
-# of sample+process_group+pcr_pair. As a result, the output file
-# contains the reads for sample_name, process_group, and pcr_pair.
+# Make a sample map JSON file.
 #
 
 #
@@ -123,7 +121,7 @@ def make_data_file_json(data_file_dict_list):
 
 
 if __name__ == '__main__':
-  parser = argparse.ArgumentParser(description='A program to make JSON file for merging demux bam files.')
+  parser = argparse.ArgumentParser(description='A program to make a sample map JSON file.')
   parser.add_argument('-s', '--samplesheet', required=True, default=None, help='Input JSON samplesheet filename (required string).')
   parser.add_argument('-g', '--genomes', required=True, default=None, help='Input genome data JSON filename (required string).')
   parser.add_argument('-v', '--version', action='version', version=program_version)

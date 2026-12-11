@@ -27,7 +27,7 @@ process align_bams {
   clusterOptions { "-l m_mem_free=${Math.round(sample_map['star_memory'].toFloat() / task.cpus)}G -l cpuid_level=${params.cpuid_level}" }
 
 //  publishDir path: { "${params.output_dir}/analyze_out/${sample_name}" }, pattern: "*trimmed", mode: 'copy'
-  publishDir path: { "${params.output_dir}/analyze_out/${sample_name}" }, pattern: "CellReads.stats", mode: 'copy'
+//  publishDir path: { "${params.output_dir}/analyze_out/${sample_name}" }, pattern: "CellReads.stats", mode: 'copy'
   publishDir path: { "${params.raw_log_dir}/${task.process}/${task.index}" }, mode: 'copy', pattern: 'version.json'
             
   input:
