@@ -70,7 +70,7 @@ fn finish_writer(writer: BufWriter<File>, file_name: &str) -> Result<()> {
 #[derive(Deserialize, Debug)]
 struct TsvRecord {
   read_name: String,
-  encoded_read_barcode: String,
+  cell_barcode: String,
   rt_barcode: String,
   lig_barcode: String,
   umi_sequence: String,
