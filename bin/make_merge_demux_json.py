@@ -9,7 +9,7 @@ from collections import defaultdict
 #
 # Program version string.
 #
-program_version = '0.3.1'
+program_version = '0.3.2'
 
 #
 # Merge the lane-specific BAM files that belong to a combination
@@ -82,6 +82,61 @@ def get_merge_map(json_data):
 
   return merge_map
 
+
+#
+# Check that each input file belongs to only one process group.
+#
+# The demultiplexer output filenames have the sample name, lane,
+# and PCR pair but not the process group. So if two process groups
+# of a sample share a lane and PCR pair, the reads of both groups
+# are in the same file and they cannot be separated here.
+#
+def check_input_files(merge_jobs):
+  file_owner = {}
+  collisions = defaultdict(list)
+
+  for merge_job in merge_jobs:
+    sample_name = merge_job['sample_name']
+    for in_file in merge_job['in_file_list']:
+      owner = file_owner.setdefault(in_file, sample_name)
+      if owner != sample_name:
+        collisions[(owner, sample_name)].append(in_file)
+
+  if not collisions:
+    return
+
+  for (name1, name2), in_files in sorted(collisions.items()):
+    print('Error: %s and %s (sample name-process group) share %d input file(s), for example, %s' % (name1, name2, len(in_files), in_files[0]), file=sys.stderr)
+  print('Error: process groups of a sample must not share a lane and PCR (P7 and P5) pair: the reads of the groups are mixed in the demultiplexer output files.', file=sys.stderr)
+  sys.exit(1)
+
+
+#
+# Check that each output file is made by only one merge job.
+#
+# The process_group values are compared as strings but written in
+# the filenames as integers. So if a process group is written in
+# two ways, for example, '1' and '01', there are two jobs with the
+# same output filename and the reads in one of them are lost.
+#
+def check_output_files(merge_jobs):
+  out_files = set()
+  duplicates = set()
+
+  for merge_job in merge_jobs:
+    out_file = merge_job['out_file']
+    if out_file in out_files:
+      duplicates.add(out_file)
+    out_files.add(out_file)
+
+  if not duplicates:
+    return
+
+  print('Error: %d output file(s) are made by more than one merge job, for example, %s' % (len(duplicates), sorted(duplicates)[0]), file=sys.stderr)
+  print('Error: check that each process_group value is written the same way throughout the samplesheet, for example, not both \'1\' and \'01\'.', file=sys.stderr)
+  sys.exit(1)
+
+
 def make_data_file_json(merge_map, bam_path):
   merge_jobs = []
 
@@ -97,6 +152,9 @@ def make_data_file_json(merge_map, bam_path):
         for lane in sorted(lanes)
       ],
     })
+
+  check_input_files(merge_jobs)
+  check_output_files(merge_jobs)
 
   with open('merge_demux.json', 'w') as fh:
     json.dump(merge_jobs, fh, indent=2)
